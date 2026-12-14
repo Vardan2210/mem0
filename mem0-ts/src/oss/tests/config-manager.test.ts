@@ -479,6 +479,71 @@ describe("ConfigManager", () => {
     });
   });
 
+  describe("mergeConfig - reasoning model fields", () => {
+    const baseEmbedder = { provider: "openai", config: { apiKey: "k" } };
+    const baseVectorStore = { provider: "memory", config: {} };
+
+    it("keeps camelCase isReasoningModel and reasoningEffort through parse", () => {
+      const cfg = ConfigManager.mergeConfig({
+        embedder: baseEmbedder,
+        vectorStore: baseVectorStore,
+        llm: {
+          provider: "openai",
+          config: {
+            isReasoningModel: true,
+            reasoningEffort: "high",
+          },
+        },
+      });
+
+      expect(cfg.llm.config.isReasoningModel).toBe(true);
+      expect(cfg.llm.config.reasoningEffort).toBe("high");
+    });
+
+    it("normalizes snake_case reasoning aliases to camelCase", () => {
+      const cfg = ConfigManager.mergeConfig({
+        embedder: baseEmbedder,
+        vectorStore: baseVectorStore,
+        llm: {
+          provider: "openai",
+          config: {
+            is_reasoning_model: false,
+            reasoning_effort: "low",
+          } as any,
+        },
+      });
+
+      expect(cfg.llm.config.isReasoningModel).toBe(false);
+      expect(cfg.llm.config.reasoningEffort).toBe("low");
+    });
+
+    it("rejects a non-boolean isReasoningModel", () => {
+      expect(() =>
+        ConfigManager.mergeConfig({
+          embedder: baseEmbedder,
+          vectorStore: baseVectorStore,
+          llm: {
+            provider: "openai",
+            config: { isReasoningModel: "yes" } as any,
+          },
+        }),
+      ).toThrow();
+    });
+
+    it("rejects a non-string reasoningEffort", () => {
+      expect(() =>
+        ConfigManager.mergeConfig({
+          embedder: baseEmbedder,
+          vectorStore: baseVectorStore,
+          llm: {
+            provider: "openai",
+            config: { reasoningEffort: 1 } as any,
+          },
+        }),
+      ).toThrow();
+    });
+  });
+
   describe("mergeConfig - full OpenClaw-style LM Studio config", () => {
     it("handles the exact config from issue #4235", () => {
       const cfg = ConfigManager.mergeConfig({

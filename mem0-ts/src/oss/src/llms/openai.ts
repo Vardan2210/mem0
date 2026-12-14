@@ -1,18 +1,27 @@
 import OpenAI from "openai";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
+import { buildSupportedParams } from "../utils/sampling_params";
 
 export class OpenAILLM implements LLM {
   private openai: OpenAI;
-  private model: string;
+  protected model: string;
+  protected readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     this.openai = new OpenAI({
       apiKey: config.apiKey,
       baseURL: config.baseURL,
       ...(config.timeout != null && { timeout: config.timeout }),
     });
     this.model = config.model || "gpt-5-mini";
+  }
+
+  // Overridable so litellm/together/sarvam can swap in buildCommonParams (they send sampling
+  // params unconditionally).
+  protected samplingParams(): Record<string, any> {
+    return buildSupportedParams(this.config, this.model);
   }
 
   async generateResponse(
@@ -32,6 +41,7 @@ export class OpenAILLM implements LLM {
         };
       }),
       model: this.model,
+      ...this.samplingParams(),
       response_format: responseFormat as { type: "text" | "json_object" },
       ...(tools && { tools, tool_choice: "auto" }),
     });
@@ -65,6 +75,7 @@ export class OpenAILLM implements LLM {
         };
       }),
       model: this.model,
+      ...this.samplingParams(),
     });
     const response = completion.choices[0].message;
     return {

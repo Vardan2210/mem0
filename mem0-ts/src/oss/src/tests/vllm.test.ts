@@ -45,6 +45,11 @@ describe("VllmLLM", () => {
     expect(createMock).toHaveBeenCalledWith({
       messages: [{ role: "user", content: "Hi" }],
       model: "Qwen/Qwen2.5-32B-Instruct",
+      // #8089: Qwen is non-reasoning, so vLLM now sends the shared sampling
+      // defaults (0.1 / 0.1 / 2000) via _get_supported_params.
+      temperature: 0.1,
+      top_p: 0.1,
+      max_tokens: 2000,
     });
   });
 

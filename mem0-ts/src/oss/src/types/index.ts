@@ -72,6 +72,10 @@ export interface LLMConfig {
   temperature?: number;
   topP?: number;
   maxTokens?: number;
+  // `isReasoningModel` overrides the name-based reasoning detection in sampling_params.ts;
+  // `reasoningEffort` is passed through for reasoning models when set.
+  isReasoningModel?: boolean;
+  reasoningEffort?: string;
   // AWS Bedrock provider config (used when provider === "aws_bedrock").
   // Credentials otherwise resolve via the standard AWS credential chain.
   awsRegion?: string;
@@ -237,6 +241,8 @@ export const MemoryConfigSchema = z.object({
         temperature: z.number().optional(),
         topP: z.number().optional(),
         maxTokens: z.number().optional(),
+        isReasoningModel: z.boolean().optional(),
+        reasoningEffort: z.string().optional(),
         awsRegion: z.string().optional(),
         awsAccessKeyId: z.string().optional(),
         awsSecretAccessKey: z.string().optional(),

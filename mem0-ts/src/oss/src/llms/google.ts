@@ -2,13 +2,16 @@ import type { GoogleGenAI } from "@google/genai";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
 import { loadPeer } from "../utils/load_peer";
+import { resolveSampling } from "../utils/sampling_params";
 
 export class GoogleLLM implements LLM {
   private google!: GoogleGenAI;
   private model: string;
   private readonly apiKey: string | undefined;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     this.apiKey = config.apiKey;
     this.model = config.model || "gemini-2.0-flash";
   }
@@ -35,6 +38,13 @@ export class GoogleLLM implements LLM {
       ],
       role: msg.role === "system" ? "model" : "user",
     }));
+  }
+
+  // Map the resolved sampling values to @google/genai's config field names.
+  // Gemini model names are non-reasoning, so this yields temperature / topP / maxOutputTokens.
+  private geminiSamplingConfig(): Record<string, any> {
+    const { temperature, topP, maxTokens } = resolveSampling(this.config);
+    return { temperature, topP, maxOutputTokens: maxTokens };
   }
 
   async generateResponse(
@@ -68,6 +78,8 @@ export class GoogleLLM implements LLM {
       config.responseMimeType = "application/json";
     }
 
+    Object.assign(config, this.geminiSamplingConfig());
+
     const completion = await this.google.models.generateContent({
       contents,
       model: this.model,
@@ -98,6 +110,7 @@ export class GoogleLLM implements LLM {
     const completion = await this.google.models.generateContent({
       contents: this.formatContents(messages),
       model: this.model,
+      config: this.geminiSamplingConfig(),
     });
     const response = completion.candidates?.[0]?.content;
     const content =

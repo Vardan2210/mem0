@@ -3,6 +3,7 @@ import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
 import { logger } from "../utils/logger";
 import { loadPeer } from "../utils/load_peer";
+import { resolveSampling } from "../utils/sampling_params";
 
 export class OllamaLLM implements LLM {
   private ollama!: Ollama;
@@ -10,8 +11,10 @@ export class OllamaLLM implements LLM {
   private readonly host: string;
   // Using this variable to avoid calling the Ollama server multiple times
   private initialized: boolean = false;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     this.host = config.url || config.baseURL || "http://localhost:11434";
     this.model = config.model || "llama3.1:8b";
     this.ensureModelExists().catch((err) => {
@@ -23,6 +26,12 @@ export class OllamaLLM implements LLM {
     if (this.ollama) return;
     const sdk = await loadPeer("ollama", "Ollama LLM", () => import("ollama"));
     this.ollama = new sdk.Ollama({ host: this.host });
+  }
+
+  // Map the resolved sampling values to Ollama's `options` field names.
+  private ollamaOptions(): Record<string, any> {
+    const { temperature, topP, maxTokens } = resolveSampling(this.config);
+    return { temperature, top_p: topP, num_predict: maxTokens };
   }
 
   async generateResponse(
@@ -51,6 +60,7 @@ export class OllamaLLM implements LLM {
       }),
       ...(responseFormat?.type === "json_object" && { format: "json" }),
       ...(tools && { tools, tool_choice: "auto" }),
+      options: this.ollamaOptions(),
     });
 
     const response = completion.message;
@@ -89,6 +99,7 @@ export class OllamaLLM implements LLM {
         };
       }),
       model: this.model,
+      options: this.ollamaOptions(),
     });
     const response = completion.message;
     return {
