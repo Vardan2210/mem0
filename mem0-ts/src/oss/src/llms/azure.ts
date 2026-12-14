@@ -1,12 +1,15 @@
 import { AzureOpenAI } from "openai";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
+import { buildSupportedParams } from "../utils/sampling_params";
 
 export class AzureOpenAILLM implements LLM {
   private client: AzureOpenAI;
   private model: string;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     if (!config.apiKey || !config.modelProperties?.endpoint) {
       throw new Error("Azure OpenAI requires both API key and endpoint");
     }
@@ -38,6 +41,7 @@ export class AzureOpenAILLM implements LLM {
         };
       }),
       model: this.model,
+      ...buildSupportedParams(this.config, this.model),
       response_format: responseFormat as { type: "text" | "json_object" },
       ...(tools && { tools, tool_choice: "auto" }),
     });
@@ -71,6 +75,7 @@ export class AzureOpenAILLM implements LLM {
         };
       }),
       model: this.model,
+      ...buildSupportedParams(this.config, this.model),
     });
 
     const response = completion.choices[0].message;

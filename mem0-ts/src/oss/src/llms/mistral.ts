@@ -2,16 +2,19 @@ import type { Mistral } from "@mistralai/mistralai";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
 import { loadPeer } from "../utils/load_peer";
+import { resolveSampling } from "../utils/sampling_params";
 
 export class MistralLLM implements LLM {
   private client!: Mistral;
   private model: string;
   private readonly apiKey: string;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
     if (!config.apiKey) {
       throw new Error("Mistral API key is required");
     }
+    this.config = config;
     this.apiKey = config.apiKey;
     this.model = config.model || "mistral-tiny-latest";
   }
@@ -54,6 +57,7 @@ export class MistralLLM implements LLM {
     await this.ensureClient();
     const response = await this.client.chat.complete({
       model: this.model,
+      ...resolveSampling(this.config),
       messages: messages.map((msg) => ({
         role: msg.role as "system" | "user" | "assistant",
         content:
@@ -104,6 +108,7 @@ export class MistralLLM implements LLM {
 
     const response = await this.client.chat.complete({
       model: this.model,
+      ...resolveSampling(this.config),
       messages: formattedMessages,
     });
 

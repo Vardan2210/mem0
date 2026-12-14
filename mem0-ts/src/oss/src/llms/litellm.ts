@@ -1,6 +1,7 @@
 import { OpenAILLM } from "./openai";
 import { LLMConfig, Message } from "../types";
 import { LLMResponse } from "./base";
+import { buildCommonParams } from "../utils/sampling_params";
 
 export class LiteLLM extends OpenAILLM {
   constructor(config: LLMConfig) {
@@ -13,6 +14,11 @@ export class LiteLLM extends OpenAILLM {
         "http://localhost:4000",
       model: config.model || "gpt-5-mini",
     });
+  }
+
+  // Send sampling params unconditionally (no reasoning-model filter).
+  protected override samplingParams(): Record<string, any> {
+    return buildCommonParams(this.config, this.model);
   }
 
   async generateResponse(

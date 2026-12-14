@@ -117,6 +117,27 @@ describe("LiteLLM (unit)", () => {
     ).rejects.toThrow("LiteLLM failed: Timeout");
   });
 
+  // #8089: LiteLLM's Python counterpart hardcodes sampling params with no
+  // reasoning filter, so it OVERRIDES the OpenAILLM default and sends common
+  // params even for the reasoning default model (gpt-5-mini) — and gpt-5* means
+  // max_completion_tokens, not max_tokens.
+  it("sends common sampling params even for the reasoning default model (gpt-5-mini)", async () => {
+    mockCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: "ok", role: "assistant" } }],
+    });
+
+    const llm = new LiteLLM({});
+    await llm.generateResponse([{ role: "user", content: "Hi" }]);
+
+    const body = mockCreate.mock.calls[0][0];
+    expect(body).toMatchObject({
+      temperature: 0.1,
+      top_p: 0.1,
+      max_completion_tokens: 2000,
+    });
+    expect(body).not.toHaveProperty("max_tokens");
+  });
+
   it("respects LITELLM_API_BASE env var", () => {
     const original = process.env.LITELLM_API_BASE;
     process.env.LITELLM_API_BASE = "http://custom-proxy:8080";

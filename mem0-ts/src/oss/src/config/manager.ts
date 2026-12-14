@@ -149,6 +149,12 @@ export class ConfigManager {
           const topP = userConf?.topP ?? (llmRaw?.top_p as number | undefined);
           const maxTokens =
             userConf?.maxTokens ?? (llmRaw?.max_tokens as number | undefined);
+          const reasoningEffort =
+            userConf?.reasoningEffort ??
+            (llmRaw?.reasoning_effort as string | undefined);
+          const isReasoningModel =
+            userConf?.isReasoningModel ??
+            (llmRaw?.is_reasoning_model as boolean | undefined);
 
           return {
             // Spread user-provided config first so any additional fields
@@ -170,6 +176,8 @@ export class ConfigManager {
             temperature,
             topP,
             maxTokens,
+            reasoningEffort,
+            isReasoningModel,
             // Pass through AWS Bedrock fields so the aws_bedrock provider works
             // through the standard Memory config path (snake_case tolerated).
             awsRegion:

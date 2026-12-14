@@ -1,6 +1,7 @@
 import { OpenAILLM } from "./openai";
 import { LLMConfig, Message } from "../types";
 import { LLMResponse } from "./base";
+import { buildCommonParams } from "../utils/sampling_params";
 
 /**
  * Sarvam AI LLM provider.
@@ -26,6 +27,11 @@ export class SarvamLLM extends OpenAILLM {
         "https://api.sarvam.ai/v1",
       model: config.model || "sarvam-m",
     });
+  }
+
+  // Send sampling params unconditionally (no reasoning-model filter).
+  protected override samplingParams(): Record<string, any> {
+    return buildCommonParams(this.config, this.model);
   }
 
   async generateResponse(

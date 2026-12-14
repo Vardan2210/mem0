@@ -89,6 +89,21 @@ describe("SarvamLLM (unit)", () => {
     expect(() => new SarvamLLM({})).toThrow("Sarvam API key is required");
   });
 
+  // #8089: Sarvam hardcodes common sampling params (no reasoning filter). Its
+  // default model (sarvam-m) is non-reasoning -> max_tokens.
+  it("sends temperature / top_p / max_tokens with the default model", async () => {
+    const llm = new SarvamLLM({ apiKey: "test-key" });
+    await llm.generateResponse([{ role: "user", content: "hi" }]);
+
+    const body = mockCreate.mock.calls[0][0];
+    expect(body).toMatchObject({
+      temperature: 0.1,
+      top_p: 0.1,
+      max_tokens: 2000,
+    });
+    expect(body).not.toHaveProperty("max_completion_tokens");
+  });
+
   it("generateResponse() handles tool calls", async () => {
     mockCreate.mockResolvedValueOnce({
       choices: [

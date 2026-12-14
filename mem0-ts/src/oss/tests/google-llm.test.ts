@@ -256,4 +256,45 @@ describe("GoogleLLM (unit)", () => {
 
     expect(result).toEqual({ content: "", role: "assistant" });
   });
+
+  // #8089: the shared sampling params are remapped into @google/genai's config
+  // shape (camelCase temperature / topP / maxOutputTokens). Gemini models are
+  // non-reasoning, so the defaults always apply.
+  it("includes the default camelCase sampling config by default", async () => {
+    mockGenerateContent.mockResolvedValueOnce({
+      text: "ok",
+      functionCalls: null,
+    });
+
+    const llm = new GoogleLLM({ apiKey: "test-key" });
+    await llm.generateResponse([{ role: "user", content: "Hi" }]);
+
+    const callArgs = mockGenerateContent.mock.calls[0][0];
+    expect(callArgs.config).toMatchObject({
+      temperature: 0.1,
+      topP: 0.1,
+      maxOutputTokens: 2000,
+    });
+  });
+
+  it("forwards explicit sampling values into the Gemini config", async () => {
+    mockGenerateContent.mockResolvedValueOnce({
+      candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }],
+    });
+
+    const llm = new GoogleLLM({
+      apiKey: "test-key",
+      temperature: 0.9,
+      topP: 0.8,
+      maxTokens: 1234,
+    });
+    await llm.generateChat([{ role: "user", content: "Hi" }]);
+
+    const callArgs = mockGenerateContent.mock.calls[0][0];
+    expect(callArgs.config).toMatchObject({
+      temperature: 0.9,
+      topP: 0.8,
+      maxOutputTokens: 1234,
+    });
+  });
 });

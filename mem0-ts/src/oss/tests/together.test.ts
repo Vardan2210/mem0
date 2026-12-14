@@ -92,6 +92,25 @@ describe("TogetherLLM (unit)", () => {
     expect(result).toBe("Hello from Together");
   });
 
+  // #8089: Together hardcodes common sampling params (no reasoning filter). Its
+  // default model (MiniMaxAI/MiniMax-M3) is non-reasoning -> max_tokens.
+  it("sends temperature / top_p / max_tokens with the default model", async () => {
+    mockCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: "ok", role: "assistant" } }],
+    });
+
+    const llm = new TogetherLLM({ apiKey: "test-key" });
+    await llm.generateResponse([{ role: "user", content: "Hi" }]);
+
+    const body = mockCreate.mock.calls[0][0];
+    expect(body).toMatchObject({
+      temperature: 0.1,
+      top_p: 0.1,
+      max_tokens: 2000,
+    });
+    expect(body).not.toHaveProperty("max_completion_tokens");
+  });
+
   it("generateResponse() wraps API errors with a clear message", async () => {
     mockCreate.mockRejectedValueOnce(new Error("Connection refused"));
 

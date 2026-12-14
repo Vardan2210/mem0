@@ -1,12 +1,15 @@
 import OpenAI from "openai";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
+import { buildSupportedParams } from "../utils/sampling_params";
 
 export class OpenAIStructuredLLM implements LLM {
   private openai: OpenAI;
   private model: string;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     this.openai = new OpenAI({
       apiKey: config.apiKey,
       baseURL: config.baseURL,
@@ -29,6 +32,7 @@ export class OpenAIStructuredLLM implements LLM {
             : JSON.stringify(msg.content),
       })),
       model: this.model,
+      ...buildSupportedParams(this.config, this.model),
       ...(tools
         ? {
             tools: tools.map((tool) => ({
@@ -76,6 +80,7 @@ export class OpenAIStructuredLLM implements LLM {
             : JSON.stringify(msg.content),
       })),
       model: this.model,
+      ...buildSupportedParams(this.config, this.model),
     });
     const response = completion.choices[0].message;
     return {

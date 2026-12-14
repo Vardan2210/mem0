@@ -2,13 +2,16 @@ import type { Groq } from "groq-sdk";
 import { LLM, LLMResponse } from "./base";
 import { LLMConfig, Message } from "../types";
 import { loadPeer } from "../utils/load_peer";
+import { buildCommonParams } from "../utils/sampling_params";
 
 export class GroqLLM implements LLM {
   private client!: Groq;
   private model: string;
   private readonly apiKey: string;
+  private readonly config: LLMConfig;
 
   constructor(config: LLMConfig) {
+    this.config = config;
     const apiKey = config.apiKey || process.env.GROQ_API_KEY;
     if (!apiKey) {
       throw new Error("Groq API key is required");
@@ -41,6 +44,7 @@ export class GroqLLM implements LLM {
             ? msg.content
             : JSON.stringify(msg.content),
       })),
+      ...buildCommonParams(this.config, this.model),
       response_format: responseFormat as { type: "text" | "json_object" },
     });
 
@@ -58,6 +62,7 @@ export class GroqLLM implements LLM {
             ? msg.content
             : JSON.stringify(msg.content),
       })),
+      ...buildCommonParams(this.config, this.model),
     });
 
     const message = response.choices[0].message;
